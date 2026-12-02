@@ -3,7 +3,7 @@ const TABLES_ = {
   projects: ['App_Projekte', ['id','title','status','area','weeklyHours','goal']],
   tasks: ['App_Aufgaben', ['id','projectId','title','status','priority','due','scope','milestoneId','area','estimate','note']],
   milestones: ['App_Meilensteine', ['id','title','year','projectId','area','due','proof','why']],
-  times: ['App_Zeiten', ['id','date','projectId','hours','confidence','note']],
+  times: ['App_Zeiten', ['id','date','projectId','hours','confidence','note','taskId','actor','start','end','source','status']],
   reviews: ['App_Rueckblicke', ['id','date','text']],
   sources: ['App_Quellen', ['id','title','status','note']],
   history: ['App_Verlauf', ['id','date','text']]
@@ -17,7 +17,7 @@ function setup_() {
   p.setProperty('OWNER_EMAIL',email);
   const ss=SpreadsheetApp.getActiveSpreadsheet();
   p.setProperty('SPREADSHEET_ID',ss.getId());
-  for(const key in TABLES_){const [name,headers]=TABLES_[key];if(!ss.getSheetByName(name)){const sheet=ss.insertSheet(name);sheet.getRange(1,1,1,headers.length).setValues([headers]);sheet.setFrozenRows(1);sheet.getRange(1,1,1,headers.length).setBackground('#1b7469').setFontColor('#ffffff').setFontWeight('bold');sheet.autoResizeColumns(1,headers.length);}}
+  for(const key in TABLES_){const [name,headers]=TABLES_[key];let sheet=ss.getSheetByName(name);if(!sheet){sheet=ss.insertSheet(name);sheet.getRange(1,1,1,headers.length).setValues([headers]);sheet.setFrozenRows(1);sheet.getRange(1,1,1,headers.length).setBackground('#1b7469').setFontColor('#ffffff').setFontWeight('bold');sheet.autoResizeColumns(1,headers.length);}else if(key==='times'){ensureGrid_(sheet,1,headers.length);const existing=sheet.getRange(1,1,1,headers.length).getValues()[0];headers.forEach((h,i)=>{if(existing[i]&&existing[i]!==h)throw Error('Spaltenfolge App_Zeiten prüfen: '+h);if(!existing[i])sheet.getRange(1,i+1).setValue(h);});}}
   if(!ss.getSheetByName('App_Ausrichtung')){const sh=ss.insertSheet('App_Ausrichtung');sh.getRange('A1:B1').setValues([['Feld','Wert (JSON)']]);const a={startYear:2027,vision:'',why:'',notWant:'',want:'',skills:'',people:'',words:'Zeit, Freiheit, Familie, Gesundheit, Freude',steps:[],book:false,sleep:56,buffer:7,actual:[0,0,0,0,0,0],target:[0,0,0,0,0,0],feel:[3,3,3,3,3,3]};sh.getRange(2,1,Object.keys(a).length,2).setValues(Object.entries(a).map(([k,v])=>[k,JSON.stringify(v)]));sh.setFrozenRows(1);}
 }
 function assertOwner_(){const owner=PropertiesService.getScriptProperties().getProperty('OWNER_EMAIL'),active=Session.getActiveUser().getEmail();if(!owner||!active||active!==owner)throw new Error('Nur der eingerichtete Eigentümer hat Zugriff.');}
@@ -44,9 +44,10 @@ function validate_(s){
  for(const p of s.projects)if(!['Aktiv','Wartend','Passiv','Abgeschlossen'].includes(p.status)||!Number.isFinite(p.weeklyHours)||p.weeklyHours<0||p.weeklyHours>168)throw Error('Ungültiges Projektbudget oder Status.');
  for(const t of s.tasks)if(!['Offen','Wartend','Erledigt'].includes(t.status)||!['Heute','Woche','Später'].includes(t.scope)||!['Hoch','Normal','Niedrig'].includes(t.priority)||typeof t.note!=='string')throw Error('Ungültiger Aufgabenstatus.');
  for(const m of s.milestones)if(!Number.isInteger(m.year)||m.year<1||m.year>5)throw Error('Ungültiges Planungsjahr.');
- for(const t of s.times)if(!Number.isFinite(t.hours)||t.hours<=0||t.hours>24||!/^\d{4}-\d{2}-\d{2}$/.test(t.date)||!['Bestätigt','Geschätzt'].includes(t.confidence))throw Error('Ungültiger Zeiteintrag.');
+ for(const t of s.times)if(!validTime_(t))throw Error('Ungültiger Zeiteintrag.');
  return s;
 }
+function validTime_(t){const open=t.status==='Offen',closed=!t.status||t.status==='Abgeschlossen';return (open||closed)&&/^\d{4}-\d{2}-\d{2}$/.test(t.date)&&(!t.actor||['Eigen','Gemeinsam','KI'].includes(t.actor))&&(!t.taskId||typeof t.taskId==='string')&&(!t.start||/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(t.start))&&(!t.end||/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(t.end))&&(open?t.start&&!t.end&&(t.hours===''||t.hours===0):Number.isFinite(t.hours)&&t.hours>0&&t.hours<=24&&['Bestätigt','Geschätzt'].includes(t.confidence));}
 function saveState(next,expectedRevision){assertOwner_();validate_(next);const lock=LockService.getScriptLock();lock.waitLock(15000);try{const ss=book_(),before=readState_();if(before.revision!==expectedRevision)throw new Error('Das Sheet wurde inzwischen geändert. Neu laden, dann Änderung erneut vornehmen.');
   // Write a recoverable backup before replacing rows. Originals outside App_* are untouched.
   const backup=ss.getSheetByName('App_Backups')||ss.insertSheet('App_Backups');if(backup.getLastRow()===0)backup.appendRow(['Zeitpunkt','Tabellenname','Datensatz (JSON)']);const backupRows=[];for(const k in TABLES_)before[k].forEach(r=>backupRows.push([new Date().toISOString(),k,JSON.stringify(r)]));backupRows.push([new Date().toISOString(),'alignment',JSON.stringify(before.alignment)]);if(backupRows.length)ensureGrid_(backup,backup.getLastRow()+backupRows.length,3);if(backupRows.length)backup.getRange(backup.getLastRow()+1,1,backupRows.length,3).setValues(backupRows);
