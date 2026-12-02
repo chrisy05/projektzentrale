@@ -1,6 +1,6 @@
 # Projektzentrale
 
-Deutschsprachige persönliche Projektübersicht mit einer gemeinsamen Aufgabenliste, Projektstatus, Wochenplanung, nachträglich erfasster Arbeitszeit und E.R.F.O.L.G.-Lebensplanung.
+Deutschsprachige persönliche Projektübersicht mit einer gemeinsamen Aufgabenliste, Projektstatus, Wochenplanung, Arbeitszeiterfassung mit Start/Stopp und E.R.F.O.L.G.-Lebensplanung.
 
 ## Zwei Betriebsarten
 
@@ -34,4 +34,4 @@ Bei Änderungen am Frontend `Index.html` neu erzeugen. Apps Script muss erneut b
 
 Bis zu fünf Meilensteine pro Jahr über fünf Jahre; pro Meilenstein bis zu fünf Schritte empfohlen. Weitere operative Aufgaben werden in derselben Aufgabenliste erfasst. Kein Zwang, alle 125 Plätze zu füllen. Wochenbudget inklusive separat geführtem Schlaf und Puffer maximal 168 Stunden. Lebensblume als persönliches Sinnbild, keine Gesundheitsdiagnostik.
 
-Arbeitszeiten manuell nachtragen: bestätigt oder geschätzt. Keine Start-/Stopp-Uhr. Erinnerungen benötigen eine separat eingerichtete Automation; der Browser läuft nicht automatisch im Hintergrund weiter.
+Arbeitszeiten mit Start/Stopp oder manuell erfassen. Offene Timer haben noch keine Dauer; abgeschlossene Zeiten werden nach Eigen, Gemeinsam und KI täglich, wöchentlich und monatlich ausgewertet. Der Zeiteintrag ab 02.12.2026 19:29 bleibt offen, bis ein tatsächliches Ende bestätigt ist. Erinnerungen benötigen eine separat eingerichtete Automation; der Browser läuft nicht automatisch im Hintergrund weiter.
