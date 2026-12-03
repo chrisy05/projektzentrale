@@ -1,37 +1,21 @@
 # Projektzentrale
 
-Deutschsprachige persönliche Projektübersicht mit einer gemeinsamen Aufgabenliste, Projektstatus, Wochenplanung, Arbeitszeiterfassung mit Start/Stopp und E.R.F.O.L.G.-Lebensplanung.
+Die vollständige Oberfläche mit Aufgaben, Projekten, Meilensteinen, Arbeitszeiten und Auswertungen liegt als HTML/CSS/JavaScript auf `iwr-projektzentrale.systeme.io`. Das Google Sheet ist die führende Datenbank für diese Inhalte. GitHub enthält Quellcode, keine zweite Aufgabenverwaltung.
 
-## Zwei Betriebsarten
+## Aufbau
 
-- `dist/`: statische Vorschau. Speichert ausschließlich lokal im Browser. Kein gemeinsamer Sheets-Zugriff und keine automatischen Erinnerungen aus dem Webcode.
-- `apps-script/`: dieselbe Oberfläche als private Google Apps Script Webapp. Google Sheets ist dann die gemeinsame Datenbasis. Noch nicht live bereitgestellt.
+- `dist/index.html`, `dist/style.css`, `dist/app.js`: entwickelbare lokale Vorschau.
+- `scripts/build-systeme.py`: erzeugt `dist/systeme.html`, einen vollständigen HTML-Block für die Systeme.io-Seite. Vor dem Einfügen `__PZ_API_ENDPOINT__` durch die tatsächlich bereitgestellte API-URL ersetzen.
+- `apps-script/Code.gs`: an das Google Sheet gebundener Adapter. `doPost` liest und schreibt die `App_*`-Tabellen nach Prüfung eines Zugangsschlüssels. `Index.html` ist nur die private Ansicht des Eigentümers zur Verwaltung der Verbindung.
 
-Die Vorschau kennzeichnet den lokalen Modus sichtbar. Persönliche Datensätze und Quelldateien gehören nicht in ein öffentliches Repository. `draft-data.json` gehört ausschließlich zur privaten Vorschau und wird nicht nach GitHub übertragen.
+Der öffentliche Systeme.io-Code enthält keinen Zugangsschlüssel. Er wird einmal in der Oberfläche eingegeben und nur in `sessionStorage` des jeweiligen Browsers gehalten. Der Schlüssel gewährt Lese- und Schreibzugriff auf alle App-Daten im Sheet und darf nicht weitergegeben oder in den Quellcode geschrieben werden. Ein öffentlicher Apps-Script-Endpunkt, der als Eigentümer läuft, erfordert eine bewusste Freigabe. Bis dahin bleibt der existierende private Endpunkt unverändert.
 
-## Google Sheets aktivieren
+## Datenpflege
 
-1. Gewünschtes eigenes Google Sheet öffnen, **Erweiterungen → Apps Script**.
-2. `apps-script/Code.gs`, `Index.html` und `appsscript.json` in das gebundene Scriptprojekt übernehmen.
-3. Im Editor `setup_` einmal ausführen und Google-Zugriff bestätigen. Es legt `App_*`-Tabellen an. Bestehende Tabellen bleiben unverändert.
-4. Bereitstellen → Neue Bereitstellung → Web-App. **Ausführen als: Nutzer, der auf die Web-App zugreift. Zugriff: Nur ich.** Nicht öffentlich bereitstellen.
-5. Die neue Webapp öffnen. Der Banner muss **Google Sheets verbunden** zeigen. Einen eigenen Testschritt anlegen, im `App_Aufgaben`-Tab prüfen, abhaken und erneut laden.
-6. Ab dann sind die `App_*`-Tabellen führend für Appdaten. Vorhandene alte Aufgaben/Projekte einmal kontrolliert übernehmen; nicht parallel zwei aktive Listen führen. In der vorbereiteten Projektzentrale sind diese Tabellen bereits mit dem ersten Stand angelegt. Die UI-Sicherung lässt sich mit JSON importieren.
+Die `App_*`-Tabellen im bestehenden Google Sheet sind die einzige Datenbasis der PZ. Der Adapter prüft Datensätze, lehnt konkurrierende Schreibvorgänge ab und schreibt vor Änderungen eine wiederherstellbare Sicherung nach `App_Backups`. Andere Tabellen im Sheet werden nicht als zweite Aufgabenliste kopiert. Persönliche Sheet-Daten gehören nicht in GitHub.
 
-Die App prüft die eingeloggte Eigentümeradresse, verweigert unbekannte Benutzer und schützt gegen konkurrierende Änderungen über Prüfsummen. Vor Schreibvorgängen werden Zeilen in `App_Backups` gesichert; eine fehlgeschlagene Änderung wird zurückgesetzt. Keine Tokens oder Passwörter im Frontend. Kein offener API-Proxy.
+Arbeitszeit lässt sich starten, stoppen oder nachtragen und wird nach Eigen, Gemeinsam und KI für Tag, Woche und Monat ausgewertet. Ein offener Eintrag hat keine berechnete Dauer, bis das Ende bestätigt wurde.
 
 ## Entwicklung
 
-`node --check dist/app.js`
-
-`node --test tests/state.test.cjs`
-
-`python3 scripts/build-apps-script.py`
-
-Bei Änderungen am Frontend `Index.html` neu erzeugen. Apps Script muss erneut bereitgestellt werden. Die statische Vorschau kann separat zugangsgeschützt gehostet werden. GitHub Pages auf einem öffentlichen Repo schützt persönliche Inhalte nicht.
-
-## Planung
-
-Bis zu fünf Meilensteine pro Jahr über fünf Jahre; pro Meilenstein bis zu fünf Schritte empfohlen. Weitere operative Aufgaben werden in derselben Aufgabenliste erfasst. Kein Zwang, alle 125 Plätze zu füllen. Wochenbudget inklusive separat geführtem Schlaf und Puffer maximal 168 Stunden. Lebensblume als persönliches Sinnbild, keine Gesundheitsdiagnostik.
-
-Arbeitszeiten mit Start/Stopp oder manuell erfassen. Offene Timer haben noch keine Dauer; abgeschlossene Zeiten werden nach Eigen, Gemeinsam und KI täglich, wöchentlich und monatlich ausgewertet. Der Zeiteintrag ab 02.12.2026 19:29 bleibt offen, bis ein tatsächliches Ende bestätigt ist. Erinnerungen benötigen eine separat eingerichtete Automation; der Browser läuft nicht automatisch im Hintergrund weiter.
+`python3 scripts/build-apps-script.py` erzeugt die private Apps-Script-Ansicht nach Änderungen an `dist/app.js` oder `dist/style.css`. `python3 scripts/build-systeme.py` erzeugt den Systeme.io-Block. Danach `node --test tests/*.test.cjs` und die Syntax des eingebetteten JavaScripts prüfen.
