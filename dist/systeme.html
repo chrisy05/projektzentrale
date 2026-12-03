@@ -7,7 +7,7 @@ const COLORS=['#146c94','#6f9dc7','#29b278','#ddba23','#d55e54','#9864b5'];
 const STEP_TITLES=['IST-Zustand erfassen','Auf das Wesentliche reduzieren','Online-Business verstehen','Gleichgesinnte finden','Mit Unverständnis umgehen','Finanzielle Unabhängigkeit vorbereiten','Erfolgsregeln verstehen','Wiederkehrendes automatisieren','Zusammenhänge erkennen','Handeln und Freude mitnehmen'];
 const KEY='projektzentrale.v1';
 const emptyState=()=>({schema:1,projects:[],tasks:[],milestones:[],times:[],reviews:[],sources:[],history:[],alignment:{startYear:2027,vision:'',why:'',notWant:'',want:'',skills:'',people:'',words:'Zeit, Freiheit, Familie, Gesundheit, Freude',steps:[],book:false,sleep:56,buffer:7,actual:[0,0,0,0,0,0],target:[0,0,0,0,0,0],feel:[3,3,3,3,3,3]},revision:null});
-let state=emptyState(),view='tasks',scope='week',year=1,projectFilter='',search='',busy=false,live=true;const PZ_ENDPOINT='__PZ_API_ENDPOINT__';let pzKey=sessionStorage.getItem('pz-connection-key')||'';
+let state=emptyState(),view='tasks',scope='week',year=1,projectFilter='',search='',busy=false,live=true;const PZ_ENDPOINT='https://script.google.com/macros/s/AKfycbz3hAQw8nBhZlYmqboy7LfF5KnCIpNHdMBO97jvOUInrFa-b0ovvpACq8H0gwFdz0fu/exec';let pzKey=sessionStorage.getItem('pz-connection-key')||'';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>crypto.randomUUID(),today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santo_Domingo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 function monday(d=today()){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()-((x.getUTCDay()+6)%7));return x.toISOString().slice(0,10)}
