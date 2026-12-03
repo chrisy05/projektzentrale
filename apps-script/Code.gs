@@ -9,7 +9,7 @@ const TABLES_ = {
   history: ['App_Verlauf', ['id','date','text']]
 };
 /** Run from the Apps Script editor once; not callable from the website. */
-function setup_() {
+function setup() {
   const email = Session.getEffectiveUser().getEmail();
   if (!email) throw new Error('In deinem Google-Konto anmelden.');
   const p=PropertiesService.getScriptProperties();
@@ -24,12 +24,12 @@ function assertOwner_(){const owner=PropertiesService.getScriptProperties().getP
 function book_(){assertOwner_();const id=PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');if(!id)throw new Error('setup_ zuerst im Editor ausführen.');return SpreadsheetApp.openById(id);}
 function doGet(){assertOwner_();return HtmlService.createHtmlOutputFromFile('Index').setTitle('Projektzentrale').addMetaTag('viewport','width=device-width, initial-scale=1');}
 function getState(){return readState_();}
-function readState_(){const ss=book_(),s={schema:1,alignment:{}};for(const key in TABLES_){const [name,headers]=TABLES_[key],sh=ss.getSheetByName(name);if(!sh)throw new Error('Einrichtung unvollständig: '+name);const values=sh.getDataRange().getValues();s[key]=values.slice(1).filter(r=>r[0]).map(r=>Object.fromEntries(headers.map((h,i)=>[h,decodeCell_(r[i])])));}
+function readState_(){const ss=book_(),s={schema:1,alignment:{}};for(const key in TABLES_){const [name,headers]=TABLES_[key],sh=ss.getSheetByName(name);if(!sh)throw new Error('Einrichtung unvollständig: '+name);const values=sh.getDataRange().getValues();s[key]=values.slice(1).filter(r=>r[0]).map(r=>Object.fromEntries(headers.map((h,i)=>[h,decodeCell_(r[i],key,h)])));}
   const values=ss.getSheetByName('App_Ausrichtung').getDataRange().getValues();values.slice(1).filter(r=>r[0]).forEach(r=>s.alignment[r[0]]=JSON.parse(r[1]));s.revision=revision_(s);return s;}
 function revision_(state){const s=JSON.parse(JSON.stringify(state));delete s.revision;return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(s)));}
 // Prefix spreadsheet formulas as literal text. Undo only our escaping on read.
 function encodeCell_(v){if(v===null||v===undefined)return '';if(typeof v==='string'&&/^[=+\-@']/.test(v))return "'"+v;return v;}
-function decodeCell_(v){if(v instanceof Date)return Utilities.formatDate(v,'America/Santo_Domingo','yyyy-MM-dd');if(typeof v==='string'&&/^'[=+\-@']/.test(v))return v.slice(1);return v;}
+function decodeCell_(v,key,field){if(v instanceof Date)return Utilities.formatDate(v,'America/Santo_Domingo','yyyy-MM-dd');if(typeof v==='string'&&/^'[=+\-@']/.test(v))v=v.slice(1);if((key==='projects'&&field==='weeklyHours')||(key==='tasks'&&field==='estimate')||(key==='milestones'&&field==='year')||(key==='times'&&field==='hours'&&v!==''))return Number(v||0);return v;}
 function validate_(s){
  const keys=['projects','tasks','milestones','times','reviews','sources','history'];
  if(!s||s.schema!==1||!s.alignment||JSON.stringify(s).length>1500000||!keys.every(k=>Array.isArray(s[k])&&s[k].length<=5000))throw Error('Ungültiges Datenformat.');
