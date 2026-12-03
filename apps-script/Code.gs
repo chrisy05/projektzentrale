@@ -9,7 +9,7 @@ const TABLES_ = {
   history: ['App_Verlauf', ['id','date','text']]
 };
 /** Run from the Apps Script editor once; not callable from the website. */
-function setup() {
+function setup_() {
   const email = Session.getEffectiveUser().getEmail();
   if (!email) throw new Error('In deinem Google-Konto anmelden.');
   const p=PropertiesService.getScriptProperties();
@@ -33,7 +33,7 @@ function readState_(viaKey){const ss=viaKey?bookByKey_():book_(),s={schema:1,ali
 function revision_(state){const s=JSON.parse(JSON.stringify(state));delete s.revision;return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(s)));}
 // Prefix spreadsheet formulas as literal text. Undo only our escaping on read.
 function encodeCell_(v){if(v===null||v===undefined)return '';if(typeof v==='string'&&/^[=+\-@']/.test(v))return "'"+v;return v;}
-function decodeCell_(v,key,field){if(v instanceof Date)return Utilities.formatDate(v,'America/Santo_Domingo','yyyy-MM-dd');if(typeof v==='string'&&/^'[=+\-@']/.test(v))v=v.slice(1);if((key==='projects'&&field==='weeklyHours')||(key==='tasks'&&field==='estimate')||(key==='milestones'&&field==='year')||(key==='times'&&field==='hours'&&v!==''))return Number(v||0);return v;}
+function decodeCell_(v,key,field){if(v instanceof Date)return Utilities.formatDate(v,'America/Santo_Domingo',key==='times'&&['start','end'].includes(field)?'yyyy-MM-dd HH:mm':'yyyy-MM-dd');if(typeof v==='string'&&/^'[=+\-@']/.test(v))v=v.slice(1);if((key==='projects'&&field==='weeklyHours')||(key==='tasks'&&field==='estimate')||(key==='milestones'&&field==='year')||(key==='times'&&field==='hours'&&v!==''))return Number(v||0);return v;}
 function validate_(s){
  const keys=['projects','tasks','milestones','times','reviews','sources','history'];
  if(!s||s.schema!==1||!s.alignment||JSON.stringify(s).length>1500000||!keys.every(k=>Array.isArray(s[k])&&s[k].length<=5000))throw Error('Ungültiges Datenformat.');
